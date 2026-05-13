@@ -54,12 +54,14 @@ export interface PluginConfig {
   linkHRelToKs: boolean;
   overviewShowFilter: 'configured' | 'all';
   overviewSortFilter: string;
+  lastNamespaces?: string[];
 }
 
 const DEFAULT_CONFIG: PluginConfig = {
   linkHRelToKs: false,
   overviewShowFilter: 'configured',
   overviewSortFilter: 'failed',
+  lastNamespaces: [],
 };
 
 export const store = new ConfigStore<PluginConfig>('@headlamp-k8s/flux');

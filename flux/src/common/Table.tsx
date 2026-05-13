@@ -8,7 +8,10 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KubeObject } from '@kinvolk/headlamp-plugin/lib/lib/k8s/cluster';
 import { KubeCRD } from '@kinvolk/headlamp-plugin/lib/lib/k8s/crd';
+import { Box, Button } from '@mui/material';
 import React from 'react';
+import { useSelector } from 'react-redux';
+import { useClearFilters, useFilterPersistence, useNamespaces } from '../helpers';
 import { getSourceNameAndPluralKind } from '../helpers';
 import { PluralName } from '../helpers/pluralName';
 import StatusLabel, { getStatusText } from './StatusLabel';
@@ -71,6 +74,11 @@ function prepareNameColumn(colProps: Partial<NameColumn> = {}): TableCol {
 
 export function Table(props: TableProps) {
   const { columns, data, ...otherProps } = props;
+  useFilterPersistence();
+  const clearFilters = useClearFilters();
+  const namespaces = useNamespaces();
+  const search = useSelector((state: any) => state.filter?.search);
+  const isFiltered = (namespaces && namespaces.length > 0) || (search && search.length > 0);
 
   const processedColumns = React.useMemo(() => {
     return columns.map(column => {
@@ -184,12 +192,26 @@ export function Table(props: TableProps) {
   }, [columns]);
 
   return (
-    <HTable
-      data={data}
-      loading={data === null}
-      {...otherProps}
-      columns={processedColumns as TableCol[]}
-    />
+    <Box>
+      {isFiltered && (
+        <Box display="flex" justifyContent="flex-end" mb={1}>
+          <Button
+            size="small"
+            variant="text"
+            onClick={clearFilters}
+            sx={{ textTransform: 'none', fontWeight: 'bold' }}
+          >
+            Clear Filters
+          </Button>
+        </Box>
+      )}
+      <HTable
+        data={data}
+        loading={data === null}
+        {...otherProps}
+        columns={processedColumns as TableCol[]}
+      />
+    </Box>
   );
 }
 

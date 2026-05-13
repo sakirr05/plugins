@@ -8,9 +8,10 @@ import K8s from '@kinvolk/headlamp-plugin/lib/k8s';
 import Event from '@kinvolk/headlamp-plugin/lib/K8s/event';
 import { KubeObject, KubeObjectClass } from '@kinvolk/headlamp-plugin/lib/lib/k8s/cluster';
 import { localeDate, timeAgo } from '@kinvolk/headlamp-plugin/lib/Utils';
-import React, { useEffect, useMemo } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import Table from '../common/Table';
+import { store } from '../settings';
 import { PluralName } from './pluralName';
 
 export function getSourceNameAndPluralKind(item: KubeObject): {
@@ -263,3 +264,67 @@ export const useNamespaces = () => {
     [namespacesSet]
   );
 };
+
+/**
+ * Hook to persist the namespace filter to localStorage (via ConfigStore).
+ * It restores the filter on mount if the current filter is empty.
+ */
+export function useFilterPersistence() {
+  const dispatch = useDispatch();
+  const namespaces = useNamespaces();
+  const [isRestored, setIsRestored] = React.useState(false);
+
+  // Restore on mount
+  useEffect(() => {
+    const savedNamespaces = store.get()?.lastNamespaces;
+    if (
+      savedNamespaces &&
+      savedNamespaces.length > 0 &&
+      (!namespaces || namespaces.length === 0)
+    ) {
+      dispatch({
+        type: 'FILTER_SET_NAMESPACES',
+        namespaces: savedNamespaces,
+      });
+    }
+    setIsRestored(true);
+  }, []);
+
+  // Watch for changes and persist to store
+  useEffect(() => {
+    if (!isRestored) return;
+
+    const currentConfig = store.get();
+    const namespacesToSave = namespaces || [];
+    // Only update if changed to avoid unnecessary writes
+    if (JSON.stringify(currentConfig?.lastNamespaces) !== JSON.stringify(namespacesToSave)) {
+      store.set({
+        linkHRelToKs: false,
+        overviewShowFilter: 'configured',
+        overviewSortFilter: 'failed',
+        ...currentConfig,
+        lastNamespaces: namespacesToSave,
+      });
+    }
+  }, [namespaces, isRestored]);
+}
+
+/**
+ * Hook to provide a function that clears both namespace and search filters.
+ */
+export function useClearFilters() {
+  const dispatch = useDispatch();
+
+  const clear = useCallback(() => {
+    dispatch({
+      type: 'FILTER_SET_NAMESPACES',
+      namespaces: [],
+    });
+    dispatch({
+      type: 'FILTER_SET_SEARCH',
+      search: '',
+    });
+  }, [dispatch]);
+
+  return clear;
+}
